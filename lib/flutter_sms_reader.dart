@@ -7,8 +7,16 @@ class FlutterSmsReader {
   /// Returns a list of SMS messages with id, address, body, date, dateSent, type, and read status
   static Future<List<Map<String, dynamic>>> getAllSms() async {
     try {
+      // Platform channels often return List<Map<Object?, Object?>>.
+      // Normalize each map to Map<String, dynamic> safely.
       final List<dynamic> result = await _channel.invokeMethod('getAllSms');
-      return result.cast<Map<String, dynamic>>();
+      return result
+          .map(
+            (e) => Map<String, dynamic>.from(
+              (e as Map).map((key, value) => MapEntry(key.toString(), value)),
+            ),
+          )
+          .toList();
     } catch (e) {
       throw Exception('Failed to get all SMS: $e');
     }
@@ -27,7 +35,13 @@ class FlutterSmsReader {
         'getConversations',
         {'limit': limit, 'offset': offset},
       );
-      return result.cast<Map<String, dynamic>>();
+      return result
+          .map(
+            (e) => Map<String, dynamic>.from(
+              (e as Map).map((key, value) => MapEntry(key.toString(), value)),
+            ),
+          )
+          .toList();
     } catch (e) {
       throw Exception('Failed to get conversations: $e');
     }
@@ -44,7 +58,13 @@ class FlutterSmsReader {
         'getConversationMessages',
         {'threadId': threadId},
       );
-      return result.cast<Map<String, dynamic>>();
+      return result
+          .map(
+            (e) => Map<String, dynamic>.from(
+              (e as Map).map((key, value) => MapEntry(key.toString(), value)),
+            ),
+          )
+          .toList();
     } catch (e) {
       throw Exception('Failed to get conversation messages: $e');
     }
@@ -61,7 +81,13 @@ class FlutterSmsReader {
         'getMessagesByAddress',
         {'address': address},
       );
-      return result.cast<Map<String, dynamic>>();
+      return result
+          .map(
+            (e) => Map<String, dynamic>.from(
+              (e as Map).map((key, value) => MapEntry(key.toString(), value)),
+            ),
+          )
+          .toList();
     } catch (e) {
       throw Exception('Failed to get messages by address: $e');
     }

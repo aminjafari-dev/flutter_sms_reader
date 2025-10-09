@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_sms_reader/flutter_sms_reader.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -77,12 +79,17 @@ class _MyHomePageState extends State<MyHomePage> {
     });
 
     try {
-      final messages = await FlutterSmsReader.getAllSms();
+      List<Map<String, dynamic>> messages = await FlutterSmsReader.getAllSms();
+      // Normalize to Map<String, dynamic> to avoid cast issues from plugin maps
+      final normalized = messages
+          .map((m) => m.map((k, v) => MapEntry(k.toString(), v)))
+          .toList();
       setState(() {
-        _smsMessages = messages;
-        _statusMessage = 'Loaded ${messages.length} SMS messages';
+        _smsMessages = normalized;
+        _statusMessage = 'Loaded ${normalized.length} SMS messages';
       });
     } catch (e) {
+      log(e.toString());
       setState(() {
         _statusMessage = 'Error loading SMS: $e';
       });
@@ -101,9 +108,13 @@ class _MyHomePageState extends State<MyHomePage> {
 
     try {
       final conversations = await FlutterSmsReader.getConversations(limit: 20);
+      // Normalize to Map<String, dynamic> to avoid cast issues from plugin maps
+      final normalized = conversations
+          .map((c) => c.map((k, v) => MapEntry(k.toString(), v)))
+          .toList();
       setState(() {
-        _conversations = conversations;
-        _statusMessage = 'Loaded ${conversations.length} conversations';
+        _conversations = normalized;
+        _statusMessage = 'Loaded ${normalized.length} conversations';
       });
     } catch (e) {
       setState(() {
@@ -143,8 +154,8 @@ class _MyHomePageState extends State<MyHomePage> {
                       Text(
                         _statusMessage,
                         style: TextStyle(
-                          color: _statusMessage.contains('Error') 
-                              ? Colors.red 
+                          color: _statusMessage.contains('Error')
+                              ? Colors.red
                               : Colors.green,
                         ),
                       ),
@@ -235,7 +246,9 @@ class _MyHomePageState extends State<MyHomePage> {
               ],
             ),
             trailing: Icon(
-              sms['read'] == 1 ? Icons.mark_email_read : Icons.mark_email_unread,
+              sms['read'] == 1
+                  ? Icons.mark_email_read
+                  : Icons.mark_email_unread,
               color: sms['read'] == 1 ? Colors.green : Colors.orange,
             ),
             onTap: () => _showSMSDetails(context, sms),
@@ -248,7 +261,9 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget _buildConversationsList() {
     if (_conversations.isEmpty) {
       return const Center(
-        child: Text('No conversations loaded. Tap "Get Conversations" to load.'),
+        child: Text(
+          'No conversations loaded. Tap "Get Conversations" to load.',
+        ),
       );
     }
 
@@ -282,7 +297,9 @@ class _MyHomePageState extends State<MyHomePage> {
   String _formatDate(dynamic timestamp) {
     if (timestamp == null) return 'Unknown';
     try {
-      final date = DateTime.fromMillisecondsSinceEpoch(int.parse(timestamp.toString()));
+      final date = DateTime.fromMillisecondsSinceEpoch(
+        int.parse(timestamp.toString()),
+      );
       return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
     } catch (e) {
       return 'Invalid date';
@@ -319,14 +336,21 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  void _showConversationMessages(BuildContext context, Map<String, dynamic> conversation) async {
+  void _showConversationMessages(
+    BuildContext context,
+    Map<String, dynamic> conversation,
+  ) async {
     try {
-      final messages = await FlutterSmsReader.getConversationMessages(
+      final rawMessages = await FlutterSmsReader.getConversationMessages(
         conversation['thread_id'].toString(),
       );
-      
+      // Normalize to Map<String, dynamic>
+      final messages = rawMessages
+          .map((m) => m.map((k, v) => MapEntry(k.toString(), v)))
+          .toList();
+
       if (!context.mounted) return;
-      
+
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
@@ -348,7 +372,10 @@ class _MyHomePageState extends State<MyHomePage> {
                         const SizedBox(height: 4),
                         Text(
                           _formatDate(message['date']),
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
                         ),
                       ],
                     ),
@@ -421,7 +448,8 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (messageController.text.isEmpty || recipientController.text.isEmpty) {
+                if (messageController.text.isEmpty ||
+                    recipientController.text.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Please fill in all fields')),
                   );
@@ -434,13 +462,13 @@ class _MyHomePageState extends State<MyHomePage> {
                     recipients: recipientController.text,
                     sendDirect: sendDirect,
                   );
-                  
+
                   if (!context.mounted) return;
-                  
+
                   Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('SMS sent: $result')),
-                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text('SMS sent: $result')));
                 } catch (e) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Error sending SMS: $e')),
