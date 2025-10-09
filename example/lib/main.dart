@@ -34,8 +34,8 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  List<Map<String, dynamic>> _smsMessages = [];
-  List<Map<String, dynamic>> _conversations = [];
+  List<SmsMessage> _smsMessages = [];
+  List<SmsConversation> _conversations = [];
   bool _isLoading = false;
   String _statusMessage = '';
 
@@ -64,14 +64,10 @@ class _MyHomePageState extends State<MyHomePage> {
     });
 
     try {
-      List<Map<String, dynamic>> messages = await FlutterSmsReader.getAllSms();
-      // Normalize to Map<String, dynamic> to avoid cast issues from plugin maps
-      final normalized = messages
-          .map((m) => m.map((k, v) => MapEntry(k.toString(), v)))
-          .toList();
+      final messages = await FlutterSmsReader.getAllSms();
       setState(() {
-        _smsMessages = normalized;
-        _statusMessage = 'Loaded ${normalized.length} SMS messages';
+        _smsMessages = messages;
+        _statusMessage = 'Loaded ${messages.length} SMS messages';
       });
     } catch (e) {
       log(e.toString());
@@ -93,13 +89,9 @@ class _MyHomePageState extends State<MyHomePage> {
 
     try {
       final conversations = await FlutterSmsReader.getConversations(limit: 20);
-      // Normalize to Map<String, dynamic> to avoid cast issues from plugin maps
-      final normalized = conversations
-          .map((c) => c.map((k, v) => MapEntry(k.toString(), v)))
-          .toList();
       setState(() {
-        _conversations = normalized;
-        _statusMessage = 'Loaded ${normalized.length} conversations';
+        _conversations = conversations;
+        _statusMessage = 'Loaded ${conversations.length} conversations';
       });
     } catch (e) {
       setState(() {
@@ -210,23 +202,21 @@ class _MyHomePageState extends State<MyHomePage> {
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 4),
           child: ListTile(
-            title: Text(sms['address'] ?? 'Unknown'),
+            title: Text(sms.address),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(sms['body'] ?? ''),
+                Text(sms.body),
                 const SizedBox(height: 4),
                 Text(
-                  'Date: ${_formatDate(sms['date'])}',
+                  'Date: ${_formatDate(sms.date)}',
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],
             ),
             trailing: Icon(
-              sms['read'] == 1
-                  ? Icons.mark_email_read
-                  : Icons.mark_email_unread,
-              color: sms['read'] == 1 ? Colors.green : Colors.orange,
+              sms.read ? Icons.mark_email_read : Icons.mark_email_unread,
+              color: sms.read ? Colors.green : Colors.orange,
             ),
             onTap: () => _showSMSDetails(context, sms),
           ),
@@ -251,14 +241,14 @@ class _MyHomePageState extends State<MyHomePage> {
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 4),
           child: ListTile(
-            title: Text(conversation['address'] ?? 'Unknown'),
+            title: Text(conversation.address),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(conversation['snippet'] ?? ''),
+                Text(conversation.snippet),
                 const SizedBox(height: 4),
                 Text(
-                  'Date: ${_formatDate(conversation['date'])}',
+                  'Date: ${_formatDate(conversation.date)}',
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],
@@ -271,35 +261,27 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  String _formatDate(dynamic timestamp) {
-    if (timestamp == null) return 'Unknown';
-    try {
-      final date = DateTime.fromMillisecondsSinceEpoch(
-        int.parse(timestamp.toString()),
-      );
-      return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
-    } catch (e) {
-      return 'Invalid date';
-    }
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
   }
 
-  void _showSMSDetails(BuildContext context, Map<String, dynamic> sms) {
+  void _showSMSDetails(BuildContext context, SmsMessage sms) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('SMS from ${sms['address']}'),
+        title: Text('SMS from ${sms.address}'),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Body: ${sms['body']}'),
+              Text('Body: ${sms.body}'),
               const SizedBox(height: 8),
-              Text('Date: ${_formatDate(sms['date'])}'),
-              Text('Date Sent: ${_formatDate(sms['dateSent'])}'),
-              Text('Type: ${sms['type']}'),
-              Text('Read: ${sms['read'] == 1 ? "Yes" : "No"}'),
-              Text('ID: ${sms['id']}'),
+              Text('Date: ${_formatDate(sms.date)}'),
+              Text('Date Sent: ${_formatDate(sms.dateSent)}'),
+              Text('Type: ${sms.type.description}'),
+              Text('Read: ${sms.read ? "Yes" : "No"}'),
+              Text('ID: ${sms.id}'),
             ],
           ),
         ),
@@ -315,23 +297,19 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _showConversationMessages(
     BuildContext context,
-    Map<String, dynamic> conversation,
+    SmsConversation conversation,
   ) async {
     try {
-      final rawMessages = await FlutterSmsReader.getConversationMessages(
-        conversation['thread_id'].toString(),
+      final messages = await FlutterSmsReader.getConversationMessages(
+        conversation.threadId,
       );
-      // Normalize to Map<String, dynamic>
-      final messages = rawMessages
-          .map((m) => m.map((k, v) => MapEntry(k.toString(), v)))
-          .toList();
 
       if (!context.mounted) return;
 
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Messages with ${conversation['address']}'),
+          title: Text('Messages with ${conversation.address}'),
           content: SizedBox(
             width: double.maxFinite,
             height: 400,
@@ -345,10 +323,10 @@ class _MyHomePageState extends State<MyHomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(message['body'] ?? ''),
+                        Text(message.body),
                         const SizedBox(height: 4),
                         Text(
-                          _formatDate(message['date']),
+                          _formatDate(message.date),
                           style: const TextStyle(
                             fontSize: 12,
                             color: Colors.grey,
