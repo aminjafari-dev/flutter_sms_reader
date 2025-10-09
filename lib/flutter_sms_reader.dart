@@ -92,36 +92,4 @@ class FlutterSmsReader {
       throw Exception('Failed to get messages by address: $e');
     }
   }
-
-  /// Send SMS message
-  /// [message] - The message content
-  /// [recipients] - Comma or semicolon separated phone numbers
-  /// [sendDirect] - Whether to send directly or open SMS app dialog
-  static Future<String> sendSMS({
-    required String message,
-    required String recipients,
-    bool sendDirect = false,
-  }) async {
-    try {
-      final String result = await _channel.invokeMethod('sendSMS', {
-        'message': message,
-        'recipients': recipients,
-        'sendDirect': sendDirect,
-      });
-      return result;
-    } catch (e) {
-      throw Exception('Failed to send SMS: $e');
-    }
-  }
-
-  /// Check if device can send SMS
-  /// Returns true if device supports SMS sending
-  static Future<bool> canSendSMS() async {
-    try {
-      final bool result = await _channel.invokeMethod('canSendSMS');
-      return result;
-    } catch (e) {
-      throw Exception('Failed to check SMS capability: $e');
-    }
-  }
 }

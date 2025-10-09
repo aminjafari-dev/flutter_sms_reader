@@ -37,26 +37,11 @@ class _MyHomePageState extends State<MyHomePage> {
   List<Map<String, dynamic>> _smsMessages = [];
   List<Map<String, dynamic>> _conversations = [];
   bool _isLoading = false;
-  bool _canSendSMS = false;
   String _statusMessage = '';
 
   @override
   void initState() {
     super.initState();
-    _checkSMSCapability();
-  }
-
-  Future<void> _checkSMSCapability() async {
-    try {
-      final canSend = await FlutterSmsReader.canSendSMS();
-      setState(() {
-        _canSendSMS = canSend;
-      });
-    } catch (e) {
-      setState(() {
-        _statusMessage = 'Error checking SMS capability: $e';
-      });
-    }
   }
 
   Future<void> _requestPermissions() async {
@@ -145,10 +130,6 @@ class _MyHomePageState extends State<MyHomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'SMS Capability: ${_canSendSMS ? "Supported" : "Not Supported"}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
                     const SizedBox(height: 8),
                     if (_statusMessage.isNotEmpty)
                       Text(
@@ -179,10 +160,6 @@ class _MyHomePageState extends State<MyHomePage> {
                 ElevatedButton(
                   onPressed: _isLoading ? null : _getConversations,
                   child: const Text('Get Conversations'),
-                ),
-                ElevatedButton(
-                  onPressed: () => _showSendSMSDialog(context),
-                  child: const Text('Send SMS'),
                 ),
               ],
             ),
@@ -397,89 +374,5 @@ class _MyHomePageState extends State<MyHomePage> {
         SnackBar(content: Text('Error loading conversation messages: $e')),
       );
     }
-  }
-
-  void _showSendSMSDialog(BuildContext context) {
-    final messageController = TextEditingController();
-    final recipientController = TextEditingController();
-    bool sendDirect = false;
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: const Text('Send SMS'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: recipientController,
-                decoration: const InputDecoration(
-                  labelText: 'Recipient Phone Number',
-                  hintText: '+1234567890',
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: messageController,
-                decoration: const InputDecoration(
-                  labelText: 'Message',
-                  hintText: 'Enter your message here',
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 16),
-              CheckboxListTile(
-                title: const Text('Send Direct'),
-                subtitle: const Text('Send directly or open SMS app'),
-                value: sendDirect,
-                onChanged: (value) {
-                  setState(() {
-                    sendDirect = value ?? false;
-                  });
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                if (messageController.text.isEmpty ||
-                    recipientController.text.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please fill in all fields')),
-                  );
-                  return;
-                }
-
-                try {
-                  final result = await FlutterSmsReader.sendSMS(
-                    message: messageController.text,
-                    recipients: recipientController.text,
-                    sendDirect: sendDirect,
-                  );
-
-                  if (!context.mounted) return;
-
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text('SMS sent: $result')));
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error sending SMS: $e')),
-                  );
-                }
-              },
-              child: const Text('Send'),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
