@@ -1,11 +1,13 @@
 name: flutter_sms_reader
-description: "A new Flutter package project."
+description: "Flutter plugin to read SMS inbox, conversations, and messages on Android with typed models."
 version: 0.0.1
-homepage:
+homepage: https://github.com/aminjafari-dev/flutter_sms_reader
+repository: https://github.com/aminjafari-dev/flutter_sms_reader
+issue_tracker: https://github.com/aminjafari-dev/flutter_sms_reader/issues
 
 environment:
   sdk: ^3.9.2
-  flutter: ">=1.17.0"
+  flutter: ">=1.20.0"
 
 dependencies:
   flutter:
@@ -29,6 +31,13 @@ flutter:
         package: com.amin.flutter_sms_reader
         pluginClass: FlutterSmsPlugin
       # iOS is not implemented in this repo. If you target iOS, add an iOS implementation and register it here.
+
+topics:
+  - sms
+  - telephony
+  - android
+  - plugin
+  - messages
 
   # To add assets to your package, add an assets section, like this:
   # assets:
